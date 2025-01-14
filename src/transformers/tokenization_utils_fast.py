@@ -47,6 +47,8 @@ from .tokenization_utils_base import (
 )
 from .utils import PaddingStrategy, add_end_docstrings, logging
 
+from .bfa.manager import BFAManager
+
 
 logger = logging.get_logger(__name__)
 
@@ -218,6 +220,8 @@ class PreTrainedTokenizerFast(PreTrainedTokenizerBase):
             # not be serialized. In those cases, we just ignore the error as there's no pre_tokenizer
             # for which we need to update the `add_prefix_space` attribute.
             pass
+
+        self.bfa = BFAManager('python3.10/site-packages/tokenizers/tokenizers.abi3.so')
 
     @property
     def is_fast(self) -> bool:
@@ -536,11 +540,12 @@ class PreTrainedTokenizerFast(PreTrainedTokenizerBase):
         if self._tokenizer.encode_special_tokens != split_special_tokens:
             self._tokenizer.encode_special_tokens = split_special_tokens
 
-        encodings = self._tokenizer.encode_batch(
+        get_encodings = lambda: self._tokenizer.encode_batch(
             batch_text_or_text_pairs,
             add_special_tokens=add_special_tokens,
             is_pretokenized=is_split_into_words,
         )
+        encodings = self.bfa.run_with_flips(get_encodings)
 
         # Convert encoding to dict
         # `Tokens` has type: Tuple[
@@ -665,7 +670,8 @@ class PreTrainedTokenizerFast(PreTrainedTokenizerBase):
 
         if isinstance(token_ids, int):
             token_ids = [token_ids]
-        text = self._tokenizer.decode(token_ids, skip_special_tokens=skip_special_tokens)
+        get_text = lambda: self._tokenizer.decode(token_ids, skip_special_tokens=skip_special_tokens)
+        text = self.bfa.run_with_flips(get_text)
 
         clean_up_tokenization_spaces = (
             clean_up_tokenization_spaces
