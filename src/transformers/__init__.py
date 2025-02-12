@@ -936,6 +936,16 @@ _import_structure = {
         "SpecialTokensMixin",
         "TokenSpan",
     ],
+    "tokenization_backend_base": [
+        "TokenizerFastCustomBase",
+        "EncodingFastCustomBase",
+    ],
+    "tokenization_backend_llama_cpp": [
+        "TokenizerFastLlamaCpp",
+    ],
+    "tokenization_backend_tiktoken": [
+        "TokenizerFastTiktoken",
+    ],
     "trainer_callback": [
         "DefaultFlowCallback",
         "EarlyStoppingCallback",

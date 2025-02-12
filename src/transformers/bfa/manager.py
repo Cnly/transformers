@@ -21,15 +21,17 @@ class BFACrashError(BFAError):
         super().__init__(f"BFA process crashed with exit code {exit_code}")
 
 class BFAManager:
-    def __init__(self, so_pattern: str, timeout: float = 1.0) -> None:
+    def __init__(self, so_pattern: str, timeout: float = 1.0, bypass_mp_when_no_flips=True) -> None:
         """Initialize BFAManager with a library pattern to manage.
 
         Args:
             so_pattern: Regex pattern to match the library path
             timeout: Default timeout in seconds for run_with_flips
+            bypass_mp_when_no_flips: Whether to bypass multiprocessing when no flips are applied
         """
         self.libinfo = fu.LoadedLibInfo.new(so_pattern)
         self.timeout = timeout
+        self.bypass_mp_when_no_flips = bypass_mp_when_no_flips
         self.flips: List[fu.BitFlip] = []
 
     def run_with_flips(self, fn: Callable[[], Any], flips: Optional[List[fu.BitFlip]] = None, timeout: Optional[float] = None) -> Any:
@@ -49,6 +51,11 @@ class BFAManager:
             BFACrashError: If the child process crashes during execution
             BFAError: For other BFA-related errors
         """
+
+        if not flips and self.bypass_mp_when_no_flips:
+            # If no flips are applied, run the function directly
+            return fn()
+
         timeout = timeout if timeout is not None else self.timeout
         flips_to_apply = set(flips if flips is not None else self.flips)
 

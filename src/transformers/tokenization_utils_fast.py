@@ -47,6 +47,7 @@ from .tokenization_utils_base import (
 )
 from .utils import PaddingStrategy, add_end_docstrings, logging
 
+from .tokenization_custom_backend_base import TokenizerFastCustomBase
 from .bfa.manager import BFAManager
 
 
@@ -221,7 +222,13 @@ class PreTrainedTokenizerFast(PreTrainedTokenizerBase):
             # for which we need to update the `add_prefix_space` attribute.
             pass
 
-        self.bfa = BFAManager('python3.10/site-packages/tokenizers/tokenizers.abi3.so')
+        self.bfa_passed_through = False
+        if isinstance(self._tokenizer, TokenizerFastCustomBase):
+            # Pass through, as our custom adaption layers will handle this
+            self.bfa = self._tokenizer.bfa
+            self.bfa_passed_through = True
+        else:
+            self.bfa = BFAManager('python3.10/site-packages/tokenizers/tokenizers.abi3.so')
 
     @property
     def is_fast(self) -> bool:
@@ -545,7 +552,10 @@ class PreTrainedTokenizerFast(PreTrainedTokenizerBase):
             add_special_tokens=add_special_tokens,
             is_pretokenized=is_split_into_words,
         )
-        encodings = self.bfa.run_with_flips(get_encodings)
+        if self.bfa_passed_through:
+            encodings = get_encodings()
+        else:
+            encodings = self.bfa.run_with_flips(get_encodings)
 
         # Convert encoding to dict
         # `Tokens` has type: Tuple[
@@ -671,7 +681,10 @@ class PreTrainedTokenizerFast(PreTrainedTokenizerBase):
         if isinstance(token_ids, int):
             token_ids = [token_ids]
         get_text = lambda: self._tokenizer.decode(token_ids, skip_special_tokens=skip_special_tokens)
-        text = self.bfa.run_with_flips(get_text)
+        if self.bfa_passed_through:
+            text = get_text()
+        else:
+            text = self.bfa.run_with_flips(get_text)
 
         clean_up_tokenization_spaces = (
             clean_up_tokenization_spaces

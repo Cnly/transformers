@@ -41,8 +41,6 @@ from .tokenization_utils_base import (
 )
 from .utils import PaddingStrategy, TensorType, add_end_docstrings, logging
 
-from .bfa.manager import BFAManager
-
 
 logger = logging.get_logger(__name__)
 
@@ -444,8 +442,6 @@ class PreTrainedTokenizer(PreTrainedTokenizerBase):
         )
 
         self._decode_use_source_tokenizer = False
-
-        self.bfa = BFAManager(r'site-packages/sentencepiece/_sentencepiece.cpython-310-x86_64-linux-gnu.so')
 
     @property
     def is_fast(self) -> bool:

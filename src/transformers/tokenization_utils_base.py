@@ -2280,13 +2280,6 @@ class PreTrainedTokenizerBase(SpecialTokensMixin, PushToHubMixin):
                 "(Google protobuf error: Tried to load SPM model with non-SPM vocab file).",
             )
             return False
-        except RuntimeError as e:
-            if "sentencepiece_processor.cc" in str(e):
-                logger.info(
-                    "Unable to load tokenizer model from SPM, loading from TikToken will be attempted instead."
-                    "(SentencePiece RuntimeError: Tried to load SPM model with non-SPM vocab file).",
-                )
-            return False
         except OSError:
             raise OSError(
                 "Unable to load vocabulary from file. "
@@ -2299,6 +2292,7 @@ class PreTrainedTokenizerBase(SpecialTokensMixin, PushToHubMixin):
                     "(SentencePiece RuntimeError: Tried to load SPM model with non-SPM vocab file).",
                 )
                 return False
+            raise e
 
         if added_tokens_decoder != {} and max(list(added_tokens_decoder.keys())[-1], 0) > tokenizer.vocab_size:
             logger.info(
