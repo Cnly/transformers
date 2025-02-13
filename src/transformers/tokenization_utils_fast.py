@@ -222,6 +222,8 @@ class PreTrainedTokenizerFast(PreTrainedTokenizerBase):
             # for which we need to update the `add_prefix_space` attribute.
             pass
 
+        # If the backend tokenizer is one implemented by us, it handles BFA by
+        # itself so we don't create a BFA manager here
         self.bfa_passed_through = False
         if isinstance(self._tokenizer, TokenizerFastCustomBase):
             # Pass through, as our custom adaption layers will handle this

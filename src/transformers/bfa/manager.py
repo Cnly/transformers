@@ -31,6 +31,8 @@ class BFAManager:
         """
         self.libinfo = fu.LoadedLibInfo.new(so_pattern)
         self.timeout = timeout
+        # Don't use multiprocessing when no flips are applied (better debugging
+        # experience)
         self.bypass_mp_when_no_flips = bypass_mp_when_no_flips
         self.flips: List[fu.BitFlip] = []
 
@@ -52,12 +54,12 @@ class BFAManager:
             BFAError: For other BFA-related errors
         """
 
-        if not flips and self.bypass_mp_when_no_flips:
-            # If no flips are applied, run the function directly
-            return fn()
-
         timeout = timeout if timeout is not None else self.timeout
         flips_to_apply = set(flips if flips is not None else self.flips)
+
+        if not flips_to_apply and self.bypass_mp_when_no_flips:
+            # If no flips are applied, run the function directly
+            return fn()
 
         with mp.Manager() as manager:
             result_list = manager.list()
