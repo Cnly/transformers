@@ -34,7 +34,7 @@ class BFAManager:
         # Don't use multiprocessing when no flips are applied (better debugging
         # experience)
         self.bypass_mp_when_no_flips = bypass_mp_when_no_flips
-        self.flips: List[fu.BitFlip] = []
+        self.flips: Iterable[fu.BitFlip] = []
 
     def run_with_flips(self, fn: Callable[[], Any], flips: Optional[List[fu.BitFlip]] = None, timeout: Optional[float] = None) -> Any:
         """Run a function in a new process after applying bit flips.
@@ -79,7 +79,7 @@ class BFAManager:
                 except Exception as e:
                     results.append(("error", e))
 
-            process = mp.Process(target=_run_in_subprocess, args=(result_list,))
+            process = mp.Process(target=_run_in_subprocess, args=(result_list,), daemon=True)
 
             try:
                 process.start()
