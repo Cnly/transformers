@@ -662,4 +662,4 @@ class TokenizerFastCustomBase:
                 A dict with the current truncation parameters if truncation is enabled
         """
         logger.warning("Truncation parameters are not supported by this backend")
-        return None 
+        return None

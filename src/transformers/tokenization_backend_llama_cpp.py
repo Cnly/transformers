@@ -84,23 +84,16 @@ class TokenizerFastLlamaCpp(TokenizerFastCustomBase):
         if is_pretokenized:
             raise NotImplementedError("llama.cpp backend doesn't support pre-tokenized inputs")
 
-        # Convert to bytes for llama.cpp
         if isinstance(sequence, str):
             text = sequence.encode("utf-8")
         else:
             raise ValueError("Input must be a string")
 
-        # Tokenize using llama.cpp
         get_ids = lambda: self.llama.tokenize(text, add_bos=add_special_tokens, special=not self._encode_special_tokens)
         ids = self.bfa.run_with_flips(get_ids)
-
-        # Create token strings for visualization
         tokens = [self.llama._model.token_get_text(id) for id in ids]
-
-        # Create special tokens mask
         special_tokens_mask = [1 if id in [self._bos_token, self._eos_token] else 0 for id in ids]
 
-        # Return a proper Encoding object
         return LlamaCppEncoding(
             ids=ids,
             tokens=tokens,
@@ -150,7 +143,7 @@ class TokenizerFastLlamaCpp(TokenizerFastCustomBase):
             :obj:`Optional[str]`: An optional token, :obj:`None` if out of vocabulary
         """
         token = self.llama._model.token_get_text(id)
-        return token.decode("utf-8", errors="replace") if token else None
+        return token if token else None
 
     def token_to_id(self, token):
         """
@@ -165,7 +158,7 @@ class TokenizerFastLlamaCpp(TokenizerFastCustomBase):
         """
         if isinstance(token, str):
             token = token.encode("utf-8")
-        ids = self.llama.tokenize(token, add_bos=False)
+        ids = self.llama.tokenize(token, add_bos=False, special=True)
         return ids[0] if len(ids) == 1 else None
 
     def num_special_tokens_to_add(self, is_pair):
@@ -177,3 +170,7 @@ class TokenizerFastLlamaCpp(TokenizerFastCustomBase):
         if is_pair:
             raise NotImplementedError("llama.cpp backend doesn't support paired sequences")
         return int(self.llama._model.add_bos_token()) + int(self.llama._model.add_eos_token())
+
+    @TokenizerFastCustomBase.post_processor.setter
+    def post_processor(self, _value):
+        logger.warning('Setting post_processor is ignored.')
