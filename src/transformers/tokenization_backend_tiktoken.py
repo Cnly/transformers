@@ -210,15 +210,8 @@ class TokenizerFastTiktoken(TokenizerFastCustomBase):
         Returns:
             :obj:`Optional[str]`: An optional token, :obj:`None` if out of vocabulary
         """
-        try:
-            token_bytes = self.encoding.decode_bytes([id])
-            return token_bytes.decode('utf-8', errors='replace')
-        except:
-            # Check special tokens
-            for token in self.encoding.special_tokens_set:
-                if self.token_to_id(token) == id:
-                    return token
-            return None
+        token_bytes = self.encoding.decode_single_token_bytes(id)
+        return token_bytes.decode('utf-8', errors='replace')
 
     def token_to_id(self, token):
         """Convert the given token to its corresponding id if it exists
@@ -230,16 +223,7 @@ class TokenizerFastTiktoken(TokenizerFastCustomBase):
         Returns:
             :obj:`Optional[int]`: An optional id, :obj:`None` if out of vocabulary
         """
-        # First check special tokens
-        if token in self.encoding.special_tokens_set:
-            return self.encoding._special_tokens[token]
-
-        # Then try encoding the token
-        try:
-            ids = self.encoding.encode(token, disallowed_special=())
-            return ids[0] if len(ids) == 1 else None
-        except:
-            return None
+        return self.encoding.encode_single_token(token)
 
     @staticmethod
     def from_pretrained(identifier: str, revision: str = "main", token: Optional[str] = None):

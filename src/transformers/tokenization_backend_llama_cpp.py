@@ -23,6 +23,8 @@ class TokenizerFastLlamaCpp(TokenizerFastCustomBase):
         self._eos_token = self.llama.token_eos()
         self._nl_token = self.llama.token_nl()
 
+        self.token_id_map = self.get_vocab()
+
     def decode(self, ids, skip_special_tokens=True):
         """
         Decode the given list of ids back to a string
@@ -91,7 +93,7 @@ class TokenizerFastLlamaCpp(TokenizerFastCustomBase):
 
         get_ids = lambda: self.llama.tokenize(text, add_bos=add_special_tokens, special=not self._encode_special_tokens)
         ids = self.bfa.run_with_flips(get_ids)
-        tokens = [self.llama._model.token_get_text(id) for id in ids]
+        tokens = [self.id_to_token(id) for id in ids]
         special_tokens_mask = [1 if id in [self._bos_token, self._eos_token] else 0 for id in ids]
 
         return LlamaCppEncoding(
@@ -113,9 +115,7 @@ class TokenizerFastLlamaCpp(TokenizerFastCustomBase):
         """
         vocab = {}
         for i in range(self.llama.n_vocab()):
-            token = self.llama._model.token_get_text(i)
-            if token:
-                vocab[token.decode("utf-8", errors="replace")] = i
+            vocab[self.llama._model.token_get_text(i)] = i
         return vocab
 
     def get_vocab_size(self, with_added_tokens=True):
@@ -156,10 +156,7 @@ class TokenizerFastLlamaCpp(TokenizerFastCustomBase):
         Returns:
             :obj:`Optional[int]`: An optional id, :obj:`None` if out of vocabulary
         """
-        if isinstance(token, str):
-            token = token.encode("utf-8")
-        ids = self.llama.tokenize(token, add_bos=False, special=True)
-        return ids[0] if len(ids) == 1 else None
+        return self.token_id_map.get(token, None)
 
     def num_special_tokens_to_add(self, is_pair):
         """
