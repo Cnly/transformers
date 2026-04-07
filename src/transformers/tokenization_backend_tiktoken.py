@@ -56,20 +56,22 @@ class TokenizerFastTiktoken(TokenizerFastCustomBase):
             if token.get("special", False)
         }
 
-        # Extract regex pattern from pre_tokenizer if it exists
-        pat_str = r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+"  # From llama3
-        pat_str_found = False
-        if "pre_tokenizer" in tokenizer_config:
-            pre_tokenizer = tokenizer_config["pre_tokenizer"]
-            if pre_tokenizer["type"] == "Sequence":
-                for pretokenizer in pre_tokenizer["pretokenizers"]:
-                    if pretokenizer["type"] == "Split" and "pattern" in pretokenizer:
-                        if "Regex" in pretokenizer["pattern"]:
-                            pat_str = pretokenizer["pattern"]["Regex"]
-                            pat_str_found = True
-                            break
-        if not pat_str_found:
+        # Extract regex pattern(s) from pre_tokenizer
+        default_pat_str = r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+"  # From llama3
+        pat_strs = []
+        pretok_cfg = tokenizer_config.get("pre_tokenizer", {})
+        if pretok_cfg.get('type') == 'Sequence':
+            for pretok in pretok_cfg['pretokenizers']:
+                if pretok['type'] == 'Split' and 'Regex' in pretok.get('pattern', {}):
+                    assert not pretok.get('invert')
+                    pat_strs.append(pretok['pattern']['Regex'])
+        if not pat_strs:
             logger.warning(f"Could not find regex pattern in tokenizer.json for {model_id}, using default pattern")
+            pat_strs = [default_pat_str]
+        if len(pat_strs) > 1:
+            pat_str = '|'.join(f'({p})' for p in pat_strs)
+        else:
+            pat_str = pat_strs[0]
 
         # Initialize tiktoken encoding with the extracted vocab and special tokens
         self.encoding = tiktoken.Encoding(
@@ -224,6 +226,10 @@ class TokenizerFastTiktoken(TokenizerFastCustomBase):
             :obj:`Optional[int]`: An optional id, :obj:`None` if out of vocabulary
         """
         return self.encoding.encode_single_token(token)
+
+    @TokenizerFastCustomBase.post_processor.setter
+    def post_processor(self, post_processor):
+        logger.warning("tiktoken backend does not support setting post processor; ignoring")
 
     @staticmethod
     def from_pretrained(identifier: str, revision: str = "main", token: Optional[str] = None):

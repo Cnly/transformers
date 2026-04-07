@@ -4,6 +4,7 @@ from .utils import logging
 from .bfa.manager import BFAManager
 
 logger = logging.get_logger(__name__)
+logger.setLevel(logging.ERROR)
 
 
 class EncodingFastCustomBase:
